@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Bizon Chess — шахматы</title>
+<meta name="claude:search" content="Мобильная игра в шахматы. Сначала короткое обучение, которое можно пропустить, затем меню: игра офлайн против бота трёх уровней или вдвоём на одном телефоне, онлайн (скоро), настройки и ссылка на Telegram-канал. Полные правила: рокировка, взятие на проходе, шах и мат.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<style>
+:root{--bg:#f3f1ec;--fg:#1c1b19;--card:#fff;--ac:#c9822b;--mut:#6b675f;color-scheme:light dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1a1916;--fg:#f1eee8;--card:#2a2824;--mut:#a39e93}}
+:root[data-theme="dark"]{--bg:#1a1916;--fg:#f1eee8;--card:#2a2824;--mut:#a39e93}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;user-select:none;-webkit-user-select:none}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px;text-align:center;overflow-y:auto;box-sizing:border-box;background:var(--bg);padding-top:calc(20px + env(safe-area-inset-top,0px));padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+.scr.on{display:flex}
+h1{margin:0;font-size:36px;letter-spacing:2px}h2{margin:0}
+p{margin:0;color:var(--mut);font-size:15px;max-width:380px;line-height:1.45}
+button,.btn{font:inherit;font-weight:600;color:var(--fg);background:var(--card);border:2px solid var(--ac);border-radius:14px;padding:14px 20px;width:100%;max-width:340px;cursor:pointer;text-decoration:none;display:block;box-sizing:border-box;text-align:center}
+.main{background:var(--ac);color:#fff}
+.big{font-size:72px;line-height:1.1;color:var(--ac)}
+.dots{display:flex;gap:6px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--mut);opacity:.35}.dots i.on{opacity:1;background:var(--ac)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;max-width:340px;font-weight:600}
+.sw,.sg{width:auto;padding:8px 12px;border-radius:10px}.sw{width:38px;height:38px;padding:0;margin-left:6px}.on.sw,.on.sg{border-color:var(--fg);background-color:var(--ac);color:#fff}
+.sw.on{outline:3px solid var(--fg)}
+#bd{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));flex-shrink:0;border-radius:8px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.35)}
+.sq{display:flex;align-items:center;justify-content:center;font-size:inherit;overflow:hidden;line-height:1;position:relative;background:var(--l)}
+.sq.d{background:var(--d)}
+.sq.lm{box-shadow:inset 0 0 0 100px rgba(255,214,0,.35)}
+.sq.sl{box-shadow:inset 0 0 0 4px #f59e0b,inset 0 0 0 100px rgba(255,214,0,.3)}
+.sq.ck{box-shadow:inset 0 0 18px 8px rgba(239,68,68,.85)}
+.sq.mv::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(0,0,0,.3)}
+.sq.cp::after{width:88%;height:88%;background:none;border:4px solid rgba(0,0,0,.3)}
+.pw{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 1px 3px #000}
+.pb{color:#151515;text-shadow:0 0 2px rgba(255,255,255,.45)}
+#st{font-weight:700;font-size:18px;min-height:26px}
+.bar{display:flex;gap:10px}.bar button{padding:12px 8px}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:9}
+.inp{font:inherit;font-weight:700;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--ac);width:100%;max-width:340px;box-sizing:border-box;background:var(--card);color:var(--fg);user-select:text;-webkit-user-select:text}
+.rm{background:var(--card);border-radius:14px;padding:12px;width:100%;max-width:340px;box-sizing:border-box;text-align:left}
+.rm div{font-size:14px;margin-top:4px}.rm small{color:var(--mut);margin-left:6px}.rm button{width:auto;padding:6px 12px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="scr" id="tut"></div>
+<div class="scr" id="menu">
+<div class="big">♞</div><h1>BIZON CHESS</h1><p>Шахматы в твоём телефоне</p>
+<button class="main" onclick="show('mode')">Игра офлайн</button>
+<button onclick="onGo()">Игра онлайн</button>
+<button onclick="rs();show('set')">Настройки</button>
+<a class="btn" href="https://t.me/bizonovgame" target="_blank" rel="noopener">ТГК: t.me/bizonovgame</a>
+</div>
+<div class="scr" id="mode"><h2>Игра офлайн</h2>
+<button class="main" onclick="newGame('bot')">Против бота</button>
+<button onclick="newGame('two')">Вдвоём на одном телефоне</button>
+<p>Уровень бота меняется в настройках.</p>
+<button onclick="show('menu')">Назад</button></div>
+<div class="scr" id="online" style="justify-content:flex-start"></div>
+<div class="scr" id="set"></div>
+<div class="scr" id="game" style="gap:14px">
+<div id="st"></div><div id="op" style="color:var(--mut);font-size:14px;min-height:18px"></div><div id="bd"></div>
+<div class="bar"><button id="b1" onclick="undo()">Отмена</button><button id="b2" onclick="newGame(mode)">Заново</button><button id="b3" onclick="gameMenu()">Меню</button></div>
+</div>
+<div id="toast"></div>
+<script src="engine.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let ST={th:0,lvl:2,snd:1,hint:1,seen:0};try{Object.assign(ST,JSON.parse(localStorage.getItem('bchess')||'{}'))}catch(e){}
+function save(){try{localStorage.setItem('bchess',JSON.stringify(ST))}catch(e){}}
+const TH=[['#f0d9b5','#b58863'],['#eeeed2','#769656'],['#dee3e6','#8ca2ad']];
+function show(id){document.querySelectorAll('.scr').forEach(e=>e.classList.remove('on'));$(id).classList.add('on')}
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';setTimeout(()=>e.style.display='none',2000)}
+let AC;function snd(f){if(!ST.snd)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;o.frequency.value=f;g.gain.setValueAtTime(.12,n);g.gain.exponentialRampToValueAtTime(.001,n+.15);o.connect(g);g.connect(AC.destination);o.start();o.stop(n+.15)}catch(e){}}
+// ---- обучение
+const TUT=[['♚','Добро пожаловать','Шахматы — игра для двоих. Белые ходят первыми. Цель — поставить мат: король под ударом, и спастись нельзя.'],
+['♟','Пешка','Ходит вперёд на 1 клетку, а с начала партии можно на 2. Бьёт по диагонали вперёд. Дойдя до края доски, превращается в ферзя.'],
+['♜♝','Ладья и слон','Ладья ходит по прямым линиям, слон — по диагоналям. Оба на любое число свободных клеток.'],
+['♛♞','Ферзь и конь','Ферзь ходит как ладья и слон вместе. Конь ходит буквой «Г» и единственный умеет перепрыгивать через фигуры.'],
+['♚','Король','Ходит на 1 клетку в любую сторону. Шах — это угроза королю, мат — конец партии. Подставить короля под удар нельзя.'],
+['✦','Особые ходы','Рокировка: король и ладья меняются местами за один ход. Ещё есть взятие на проходе. Всё это уже работает в игре!']];
+function tut(i){show('tut');const t=TUT[i],last=i==TUT.length-1;
+$('tut').innerHTML=`<div class="big">${t[0]}</div><h2>${t[1]}</h2><p>${t[2]}</p><div class="dots">${TUT.map((_,j)=>`<i class="${j==i?'on':''}"></i>`).join('')}</div>
+<button class="main" onclick="${last?'endTut()':'tut('+(i+1)+')'}">${last?'В меню':'Далее'}</button>
+${last?'':'<button onclick="endTut()">Пропустить обучение</button>'}`}
+function endTut(){ST.seen=1;save();show('menu')}
+// ---- настройки
+function sv(k,v){ST[k]=v;save();rs()}
+function rs(){$('set').innerHTML=`<h2>Настройки</h2>
+<div class="row"><span>Тема доски</span><div>${TH.map((t,i)=>`<button class="sw ${ST.th==i?'on':''}" style="background:linear-gradient(135deg,${t[0]} 50%,${t[1]} 50%)" onclick="sv('th',${i})"></button>`).join('')}</div></div>
+<div class="row"><span>Бот</span><div style="display:flex;gap:6px">${['Лёгкий','Средний','Сложный'].map((n,i)=>`<button class="sg ${ST.lvl==i+1?'on':''}" onclick="sv('lvl',${i+1})">${n}</button>`).join('')}</div></div>
+<div class="row"><span>Звук</span><button class="sg ${ST.snd?'on':''}" onclick="sv('snd',${1-ST.snd})">${ST.snd?'Вкл':'Выкл'}</button></div>
+<div class="row"><span>Подсказки ходов</span><button class="sg ${ST.hint?'on':''}" onclick="sv('hint',${1-ST.hint})">${ST.hint?'Вкл':'Выкл'}</button></div>
+<button onclick="tut(0)">Пройти обучение заново</button><button onclick="show('menu')">Назад</button>`}
+// ---- движок
+const GL={k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'};
+const V={p:100,n:320,b:330,r:500,q:900,k:0};
+function ev(s){let e=0;for(let i=0;i<64;i++){const x=s.b[i];if(!x)continue;const u=x.toLowerCase(),r=i>>3,c=i&7;let v=V[u]+(u==='p'?(isW(x)?6-r:r-1)*6:(6-Math.abs(3.5-r)-Math.abs(3.5-c))*3);e+=isW(x)?v:-v}return e}
+function sr(s,d,a,bt){const L=legal(s);if(!L.length)return inChk(s)?(s.t?-99999-d:99999+d):0;if(!d)return ev(s);
+L.sort((x,y)=>!!s.b[y.t]-!!s.b[x.t]);let best=s.t?-1e9:1e9;
+for(const m of L){const v=sr(ap(s,m),d-1,a,bt);if(s.t){if(v>best)best=v;if(best>a)a=best}else{if(v<best)best=v;if(best<bt)bt=best}if(a>=bt)break}return best}
+function botMove(s,lv){const L=legal(s);if(lv===1)return L[Math.random()*L.length|0];L.sort(()=>Math.random()-.5);let bm=null,bv=s.t?-1e9:1e9;
+for(const m of L){const v=sr(ap(s,m),lv-1,-1e9,1e9);if(s.t?v>bv:v<bv){bv=v;bm=m}}return bm}
+// ---- игра
+let S,sel=-1,mode='bot',hist=[],last=null,over=false,busy=false;
+function newGame(m){if(m==='online'){resignTap();return}mode=m;barMode();S=init();hist=[];sel=-1;last=null;over=false;busy=false;show('game');draw()}
+function fit(){const w=Math.min(innerWidth*.94,480),hh=innerHeight-235,s=Math.max(160,Math.floor(Math.min(w,hh)/8)*8),b=$('bd');b.style.width=b.style.height=s+'px';b.style.fontSize=Math.round(s/8*.78)+'px';document.querySelector('.bar').style.width=s+'px'}
+addEventListener('resize',()=>{if($('game').classList.contains('on'))fit()});
+function draw(){const L=legal(S),chk=inChk(S),kp=chk?S.b.indexOf(S.t?'K':'k'):-1,tg=sel>=0&&ST.hint?L.filter(m=>m.f===sel).map(m=>m.t):[];
+const bd=$('bd');fit();bd.style.setProperty('--l',TH[ST.th][0]);bd.style.setProperty('--d',TH[ST.th][1]);
+let h='';const fl=mode==='online'&&me===0;for(let k=0;k<64;k++){const i=fl?63-k:k,x=S.b[i],c=['sq'];if(((i>>3)+(i&7))%2)c.push('d');if(last&&(i===last.f||i===last.t))c.push('lm');if(i===sel)c.push('sl');if(i===kp)c.push('ck');if(tg.includes(i))c.push(x||(S.ep===i&&S.b[sel]&&S.b[sel].toLowerCase()==='p')?'mv cp':'mv');
+h+=`<div class="${c.join(' ')}" onclick="tap(${i})">${x?`<span class="${isW(x)?'pw':'pb'}">${GL[x.toLowerCase()]}\uFE0E</span>`:''}</div>`}
+bd.innerHTML=h;const side=S.t?'белых':'чёрных';let t=chk?'Шах! Ход '+side:'Ход '+side;
+if(!L.length){over=true;t=chk?'Мат! Победили '+(S.t?'чёрные':'белые'):'Пат — ничья'}
+if(mode==='online'&&!over)t+=S.t===me?' (твой ход)':' (ходит '+OPP.name+')';$('st').textContent=t;$('st').style.color=over?'var(--ac)':''}
+function tap(i){if(over||busy)return;const x=S.b[i],m=sel>=0&&legal(S).find(m=>m.f===sel&&m.t===i);if(m){go(m);return}
+sel=x&&isW(x)===!!S.t&&(mode==='two'||(mode==='bot'?S.t:S.t===me))?i:-1;draw()}
+function go(m,rem){if(mode==='online'&&!rem)wsend({t:'move',from:m.f,to:m.t});hist.push({S,last});const cap=S.b[m.t]||m.ep;S=ap(S,m);last=m;sel=-1;snd(cap?220:380);draw();
+if(mode==='bot'&&!over&&!S.t){busy=true;setTimeout(()=>{busy=false;const bm=botMove(S,ST.lvl);if(bm)go(bm)},350)}}
+function undo(){if(busy||mode==='online')return;const n=mode==='bot'?2:1;if(hist.length<n)return;let r;for(let i=0;i<n;i++)r=hist.pop();S=r.S;last=r.last;sel=-1;over=false;draw()}
+// ---- онлайн (рейтинг Эло)
+let ws=null,me=1,OL={st:'conn',rooms:[],lb:[],mine:null,want:0},OPP={name:'',elo:0},rs1=0;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const tok=(()=>{try{let k=localStorage.getItem('bctok');if(!k){k=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('bctok',k)}return k}catch(e){return 'x'+Math.random().toString(16).slice(2)+Math.random().toString(16).slice(2)}})();
+function wsend(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o))}
+function connect(){const u=(location.protocol==='https:'?'wss://':'ws://')+location.host;let w;try{w=ws=new WebSocket(u)}catch(e){toast('Нет соединения');return}
+w.onopen=()=>wsend({t:'hello',token:tok,name:ST.nick||''});
+w.onclose=()=>{if(ws===w&&OL.want){OL.st='conn';ro();setTimeout(()=>{if(OL.want)connect()},2000)}};
+w.onmessage=e=>{let d;try{d=JSON.parse(e.data)}catch(x){return}onMsg(d)}}
+function onGo(){OL.want=1;if(ws&&ws.readyState===1&&OL.mine)OL.st='lobby';else{OL.st='conn';connect()}ro();show('online')}
+function offline(){OL.want=0;const w=ws;ws=null;OL.mine=null;if(w){w.onclose=null;try{w.close()}catch(e){}}show('menu')}
+function setNick(){const n=$('nk').value.trim();if(n.length<3){toast('Минимум 3 символа');return}ST.nick=n;wsend({t:'hello',token:tok,name:n})}
+const sit=i=>wsend({t:'sit',room:i}),stand=()=>wsend({t:'stand'});
+function ro(){const o=OL;let h='<h2>Игра онлайн</h2>';
+if(o.st==='conn')h+='<p>Подключаемся к серверу… Если он спал, это займёт до минуты.</p>';
+else if(o.st==='name')h+='<p>Придумай ник (3–12 символов). Он будет виден в рейтинге.</p><input id="nk" class="inp" maxlength="12" placeholder="Ник" value="'+esc(ST.nick||'')+'"><button class="main" onclick="setNick()">Войти</button>';
+else{h+=`<p>Ты: <b>${esc(o.mine.name)}</b> · ЭЛО <b>${o.mine.elo}</b> · партий ${o.mine.games}</p>`;
+h+=o.rooms.map(r=>{const mine=r.seats.some(s=>s&&s.name===o.mine.name),free=r.seats.includes(null),can=!r.playing&&!mine&&free;
+return `<div class="rm" ${can?`onclick="sit(${r.id})"`:''}><b>Стол ${r.id+1}</b><small>${r.playing?'идёт партия':mine?'ждёшь соперника…':free?'есть место — нажми':'занят'}</small><div>${r.seats.map(s=>s?esc(s.name)+' ('+s.elo+')':'— свободно —').join(' · ')}</div>${mine&&!r.playing?'<button onclick="stand()">Встать</button>':''}</div>`}).join('');
+h+='<div class="rm"><b>Топ игроков</b>'+o.lb.map((p,i)=>`<div>${i+1}. ${esc(p.name)} — ${p.elo}</div>`).join('')+'</div>'}
+$('online').innerHTML=h+'<button onclick="offline()">Назад</button>'}
+function barMode(){const on=mode==='online';$('b1').style.display=on?'none':'';$('b2').style.display='';$('b2').textContent=on?'Сдаться':'Заново';$('b3').textContent=on?'В лобби':'Меню';$('op').textContent=''}
+function resignTap(){if(over)return;if(!rs1){rs1=1;toast('Нажми ещё раз, чтобы сдаться');setTimeout(()=>rs1=0,2500);return}rs1=0;wsend({t:'resign'})}
+function gameMenu(){if(mode==='online'){if(over){ro();show('online')}else toast('Сначала доиграй или сдайся')}else show('menu')}
+function onMsg(d){
+if(d.t==='need_name'){OL.st='name';ro()}
+else if(d.t==='err'){toast(d.msg);if(d.need){OL.st='name';ro()}}
+else if(d.t==='me'){OL.mine=d;OL.st='lobby';ST.nick=d.name;save();ro()}
+else if(d.t==='lobby'){OL.rooms=d.rooms;OL.lb=d.lb;ro()}
+else if(d.t==='start'){me=d.color;mode='online';OPP=d.opp;S=init();last=null;over=false;busy=false;hist=[];sel=-1;
+for(const x of d.moves){const lm=legal(S).find(y=>y.f===x.f&&y.t===x.t);if(!lm)break;S=ap(S,lm);last=lm}
+show('game');barMode();draw();$('op').textContent='Соперник: '+OPP.name+' ('+OPP.elo+') · ты '+(me?'белыми':'чёрными')}
+else if(d.t==='move'){const lm=legal(S).find(x=>x.f===d.from&&x.t===d.to);if(lm)go(lm,true)}
+else if(d.t==='end'){over=true;OL.mine.elo=d.elo;const r=d.res==='d'?'Ничья':d.res===(me?'w':'b')?'Победа!':'Поражение',w={mate:'мат',stalemate:'пат',insuff:'мало фигур',resign:'сдача',left:'соперник вышел'}[d.why]||'';
+$('st').textContent=r+' '+(d.delta>=0?'+':'')+d.delta+' ЭЛО → '+d.elo+(w?' ('+w+')':'');$('st').style.color='var(--ac)';$('b2').style.display='none';ro()}}
+if(ST.seen)show('menu');else tut(0);
+</script>
+</body>
+</html>
